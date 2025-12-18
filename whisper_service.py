@@ -54,8 +54,24 @@ def transcribe_audio(file_path: str) -> str:
         
         # Step 2: Transcribe
         # segments is a generator
+        # We allow auto-detection but verify the result against accepted languages.
         segments, info = model.transcribe(converted_path, beam_size=5)
         
+        detected_lang = info.language
+        confidence = info.language_probability
+        
+        print(f"Detected language: {detected_lang} ({confidence:.2f})")
+        
+        ACCEPTED_LANGUAGES = {"en", "fr"}
+        
+        if detected_lang not in ACCEPTED_LANGUAGES:
+            # If the model is very confident it's another language (e.g. user specifically spoke Spanish),
+            # we might want to allow it found wanted? 
+            # But the user asked to "make sure it doesn't auto change".
+            # Often, silence/noise detects as 'pt' or 'cy' etc.
+            print(f"Filtering out detected language '{detected_lang}' (not in {ACCEPTED_LANGUAGES}). treating as silence/noise.")
+            return ""
+
         # Collect text from all segments
         full_text = " ".join([segment.text for segment in segments])
         

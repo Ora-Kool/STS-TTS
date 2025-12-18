@@ -64,6 +64,10 @@ def conversation_loop():
     """
     yield "Call started. Speak now...\n"
     
+    # Generate a unique session ID for this call
+    session_id = str(uuid.uuid4())
+    yield f"Session ID: {session_id}\n"
+    
     silence_strikes = 0
     MAX_STRIKES = 2
     
@@ -107,17 +111,30 @@ def conversation_loop():
                 yield "heard noise but no text.\n"
                 continue
 
-            # 3. Generate Reply
+            # 3. Generate Reply (Streaming)
             yield "AI generating reply...\n"
-            reply_text = generate_reply(user_text)
-            yield f"AI: {reply_text}\n"
             
-            # 4. Speak Reply
-            # This plays audio on the SERVER
-            tts_file = text_to_speech(reply_text, str(uuid.uuid4()))
+            # Use streaming generator
+            # This yields sentences one by one
+            from ai_service import generate_reply_stream
             
-            # Cleanup TTS file
-            if os.path.exists(tts_file): os.remove(tts_file)
+            chunk_idx = 0
+            for reply_chunk in generate_reply_stream(user_text, session_id):
+                chunk_idx += 1
+                yield f"AI (Part {chunk_idx}): {reply_chunk}\n"
+                
+                # 4. Speak Reply Chunk
+                # This plays audio on the SERVER
+                # We use a unique name for each chunk
+                chunk_filename = f"{str(uuid.uuid4())}_part{chunk_idx}"
+                tts_file = text_to_speech(reply_chunk, chunk_filename)
+                
+                # Cleanup TTS file after playing
+                if tts_file and os.path.exists(tts_file): 
+                    os.remove(tts_file)
+            
+        except Exception as e:
+            yield f"Error in loop: {e}\n"
             
         except Exception as e:
             yield f"Error in loop: {e}\n"
