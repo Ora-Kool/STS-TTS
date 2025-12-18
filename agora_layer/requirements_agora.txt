@@ -1,0 +1,5 @@
+requests
+agora-python-sdk>=1.2.0 ; sys_platform != "darwin"
+# Note: On Mac, the official Agora Python SDK is usually not pre-compiled on PyPi.
+# We will mock the import in the code so it runs "conceptually" for you, 
+# but installing 'agora-python-sdk' typically requires Linux or custom wheel on Mac.
